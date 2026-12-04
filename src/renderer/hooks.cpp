@@ -200,8 +200,9 @@ class $modify(RendererGJBaseGameLayer, GJBaseGameLayer) {
                 continue;
 
             // Idk what the hell this does but sure
-            if (eman->m_unkMap770.find({ targetId, centerId }) != eman->m_unkMap770.end()) {
-                for (auto obj : eman->m_unkMap770[{ targetId, centerId }]) {
+            auto groupObjects = eman->m_unkMap770.find({ targetId, centerId });
+            if (groupObjects != eman->m_unkMap770.end()) {
+                for (auto obj : groupObjects->second) {
                     if (obj->m_someInterpValue1RelatedFalse)
                         continue;
                     if (staticGroup->count() != 0)
