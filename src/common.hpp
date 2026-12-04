@@ -93,6 +93,7 @@ inline bool isIntelGPU() {
 }
 
 bool isOpenGLAtLeastVersion(u32 major, u32 minor);
+bool hasRequiredGraphicsAPI();
 
 void glObjectLabel(GLenum id, GLuint name, GLsizei length, const char* label);
 
