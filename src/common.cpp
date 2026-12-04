@@ -2,6 +2,7 @@
 #include "Geode/cocos/CCDirector.h"
 #include "renderer/Buffer.hpp"
 #include <string_view>
+#include <cstdio>
 
 #if defined(__ANDROID__) || defined(ANDROID)
 #include <EGL/egl.h>
@@ -28,19 +29,23 @@ bool isOpenGLAtLeastVersion(u32 major, u32 minor) {
     if (!versionString)
         return false;
 
-    std::string version = versionString;
-    // Android drivers report strings such as "OpenGL ES 3.2 ..." while desktop
-    // drivers report "4.6 ...". Parse the numeric prefix in either format.
-    constexpr std::string_view esPrefix = "OpenGL ES ";
-    if (version.starts_with(esPrefix))
-        version.erase(0, esPrefix.size());
+    // Drivers commonly return strings like:
+    // "OpenGL ES 3.2 v1.r49p1-..." (Android/Mali)
+    // "4.6.0 NVIDIA ..." (desktop OpenGL)
+    // Do not use VersionInfo::parse here: some driver version strings omit
+    // the patch component, and rejecting "3.2" incorrectly disables GLES.
+    const char* numericVersion = versionString;
+    while (*numericVersion && (*numericVersion < '0' || *numericVersion > '9'))
+        ++numericVersion;
 
-    auto rawVersion = version.substr(0, version.find_first_of(' '));
-    auto ver = VersionInfo::parse(rawVersion);
-    if (!ver)
+    unsigned int detectedMajor = 0;
+    unsigned int detectedMinor = 0;
+    if (std::sscanf(numericVersion, "%u.%u", &detectedMajor, &detectedMinor) != 2)
         return false;
 
-    return VersionInfo(major, minor, 0) <= ver.unwrap();
+    if (detectedMajor != major)
+        return detectedMajor > major;
+    return detectedMinor >= minor;
 }
 
 bool hasRequiredGraphicsAPI() {
