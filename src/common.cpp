@@ -40,7 +40,7 @@ using ProcGlObjectLabel = void(*)(GLenum, GLuint, GLsizei, const char*);
 ProcGlObjectLabel glObjectLabelProc = nullptr;
 
 void glObjectLabel(GLenum id, GLuint name, GLsizei length, const char* label) {
-#if defined(GEODE_IS_WINDOWS)
+#if defined(GEODE_WINDOWS)
     if (!glObjectLabelProc)
         glObjectLabelProc = (ProcGlObjectLabel)wglGetProcAddress("glObjectLabel");
 #elif defined(__ANDROID__) || defined(ANDROID)
@@ -93,7 +93,8 @@ class $modify(CommonCCDirector, CCDirector) {
 };
 
 std::optional<std::string> readResourceFile(const fs::path& path) {
-    std::ifstream t(Mod::get()->getResourcesDir() / path);
+    auto resourcePath = std::filesystem::path(Mod::get()->getResourcesDir().string()) / path;
+    std::ifstream t(resourcePath);
     if (!t.is_open())
         return std::nullopt;
 
