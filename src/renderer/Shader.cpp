@@ -196,7 +196,13 @@ static std::optional<std::string> preprocessShaderFile(const fs::path& path, std
     if (!isNVidiaGPU())
         removeLinesStartingWith(codeOut, "#line");
 
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+    // ES 3.1 is sufficient for this renderer's compute shaders and SSBOs.
+    // Use an ES profile and declare default precision explicitly (required by ESSL).
+    return "#version 310 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n" + codeOut;
+#else
     return "#version 460\n" + codeOut;
+#endif
 }
 
 static bool isShaderSuccessOrPrintError(u32 shader, i32 type) {
@@ -462,13 +468,26 @@ UPtr<Shader> Shader::createCompute(const fs::path& path, std::map<std::string, s
 }
 
 static void bindBufferToShader(u32 program, u32 index, u32 binding, bool ssbo) {
-    if (ssbo)
+    if (ssbo) {
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+        // ESSL 3.10 binds SSBOs with layout(binding = N) in the shader. The
+        // desktop glShaderStorageBlockBinding API is not part of GLES.
+        return;
+#else
         glShaderStorageBlockBinding(program, index, binding);
-    else
+#endif
+    } else {
         glUniformBlockBinding(program, index, binding);
+    }
 }
 
 u32 Shader::getBufferBinding(const char* name, bool ssbo) {
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+    if (ssbo) {
+        log::error("Runtime SSBO rebinding is unavailable in GLES; declare layout(binding = N) in the shader");
+        return static_cast<u32>(-1);
+    }
+#endif
     auto it = bufferBindings.find(name);
     if (it != bufferBindings.end()) {
         bindBufferToShader(program, it->second.index, it->second.binding, ssbo);
