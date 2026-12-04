@@ -18,12 +18,9 @@ class $modify(RendererPlayLayer, PlayLayer) {
         newPlayLayer = false;
     }
 
-    bool init(GJGameLevel *level, bool useReplay, bool dontCreateObjects) {
-        // if (!allGameObjects) {
-        //     allGameObjects = CCArray::create();
-        //     allGameObjects->retain();
-        // }
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+    bool init(GJGameLevel *level, bool dontCreateObjects) {
+        // Geometry Dash 2.2091 removed the useReplay parameter from PlayLayer::init.
+        return PlayLayer::init(level, dontCreateObjects);
     }
 
     // This gets called from inside PlayLayer::setupHasCompleted()
