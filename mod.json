@@ -6,7 +6,7 @@
   },
   "id": "fernan20881208.bismuth-android",
   "name": "Bismuth Android (experimental)",
-  "version": "v0.1.0-android.1",
+  "version": "v0.1.0",
   "developer": "IliasHDZ / Fernan20881208",
   "description": "Experimental Android build of Bismuth, a Geometry Dash rendering optimization mod.",
   "dependencies": {
