@@ -40,12 +40,12 @@ using ProcGlObjectLabel = void(*)(GLenum, GLuint, GLsizei, const char*);
 ProcGlObjectLabel glObjectLabelProc = nullptr;
 
 void glObjectLabel(GLenum id, GLuint name, GLsizei length, const char* label) {
-#if defined(GEODE_WINDOWS)
-    if (!glObjectLabelProc)
-        glObjectLabelProc = (ProcGlObjectLabel)wglGetProcAddress("glObjectLabel");
-#elif defined(__ANDROID__) || defined(ANDROID)
+#if defined(__ANDROID__) || defined(ANDROID)
     if (!glObjectLabelProc)
         glObjectLabelProc = (ProcGlObjectLabel)eglGetProcAddress("glObjectLabel");
+#elif defined(GEODE_WINDOWS)
+    if (!glObjectLabelProc)
+        glObjectLabelProc = (ProcGlObjectLabel)wglGetProcAddress("glObjectLabel");
 #endif
     if (glObjectLabelProc)
         glObjectLabelProc(id, name, length, label);
