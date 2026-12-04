@@ -19,7 +19,6 @@
 #include <Geode/binding/RingObject.hpp>
 #include <BProfiler.hpp>
 #include "profiler.hpp"
-#include <string>
 #include "ObjectSorter.hpp"
 
 using namespace geode::prelude;
@@ -41,38 +40,64 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
         return false;
     currentRenderer = this;
     
-    if (!isOpenGLAtLeastVersion(4, 3)) {
-        // Collect the actual graphics API details before stopping the renderer.
-        // This is diagnostic only: it does not bypass the OpenGL 4.3 requirement.
-        auto getGLString = [](GLenum name) -> std::string {
-            auto value = glGetString(name);
-            return value ? reinterpret_cast<const char*>(value) : "unavailable";
-        };
-
-        auto glVersion = getGLString(GL_VERSION);
-        auto glRenderer = getGLString(GL_RENDERER);
-        auto glVendor = getGLString(GL_VENDOR);
-        auto glslVersion = getGLString(GL_SHADING_LANGUAGE_VERSION);
-
-        log::error("Bismuth graphics diagnostics:");
-        log::error("GL_VERSION: {}", glVersion);
-        log::error("GL_RENDERER: {}", glRenderer);
-        log::error("GL_VENDOR: {}", glVendor);
-        log::error("GLSL_VERSION: {}", glslVersion);
-
-        Notification::create(
-            "Bismuth graphics info\nGL: " + glVersion +
-                "\nGPU: " + glRenderer +
-                "\nVendor: " + glVendor +
-                "\nGLSL: " + glslVersion,
-            NotificationIcon::Error,
-            12.0f
-        )->show();
+    if (!hasRequiredGraphicsAPI()) {
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+        constexpr const char* requirement = "Bismuth requires OpenGL ES 3.1 or newer on Android";
+#else
+        constexpr const char* requirement = "Bismuth requires OpenGL 4.3 or newer";
+#endif
+        Notification::create(requirement, NotificationIcon::Error, 5.0f)->show();
+        log::error("Unsupported graphics API. OpenGL version: {}", (const char*)glGetString(GL_VERSION));
+        currentRenderer = nullptr;
         return false;
     }
 
     if (!hasLoadedNewerOpenGLFunctions())
         loadNewerOpenGLFunctions();
+
+    if (!hasLoadedNewerOpenGLFunctions()) {
+        Notification::create(
+            "Bismuth could not load required GPU functions. Check the Geode log.",
+            NotificationIcon::Error,
+            5.0f
+        )->show();
+        log::error("Required graphics functions are missing for this driver");
+        currentRenderer = nullptr;
+        return false;
+    }
+
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+    GLint maxStorageBindings = 0;
+    GLint maxComputeStorageBlocks = 0;
+    GLint maxVertexStorageBlocks = 0;
+    GLint maxCombinedStorageBlocks = 0;
+    glGetIntegerv(GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS, &maxStorageBindings);
+    glGetIntegerv(GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &maxComputeStorageBlocks);
+    glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &maxVertexStorageBlocks);
+    glGetIntegerv(GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS, &maxCombinedStorageBlocks);
+
+    log::info(
+        "GLES storage limits: bindings={}, compute blocks={}, vertex blocks={}, combined blocks={}",
+        maxStorageBindings, maxComputeStorageBlocks, maxVertexStorageBlocks, maxCombinedStorageBlocks
+    );
+
+    // The current shaders actively use 15 binding points (0..14), 14 compute
+    // SSBO blocks, and 5 vertex-stage SSBO blocks.
+    if (maxStorageBindings < 15 || maxComputeStorageBlocks < 14 ||
+        maxVertexStorageBlocks < 5 || maxCombinedStorageBlocks < 14) {
+        auto limitsMessage = fmt::format(
+            "Bismuth GLES limits are too low\nSSBO bindings: {}/15\nCompute blocks: {}/14\nVertex blocks: {}/5\nCombined blocks: {}/14",
+            maxStorageBindings, maxComputeStorageBlocks, maxVertexStorageBlocks, maxCombinedStorageBlocks
+        );
+        Notification::create(limitsMessage, NotificationIcon::Error, 8.0f)->show();
+        log::error(
+            "Insufficient GLES storage limits: need bindings>=15, compute>=14, vertex>=5, combined>=14; got {}, {}, {}, {}",
+            maxStorageBindings, maxComputeStorageBlocks, maxVertexStorageBlocks, maxCombinedStorageBlocks
+        );
+        currentRenderer = nullptr;
+        return false;
+    }
+#endif
 
     glGenQueries(1, &timeElapsedQuery);
 
