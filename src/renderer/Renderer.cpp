@@ -19,6 +19,7 @@
 #include <Geode/binding/RingObject.hpp>
 #include <BProfiler.hpp>
 #include "profiler.hpp"
+#include <string>
 #include "ObjectSorter.hpp"
 
 using namespace geode::prelude;
@@ -41,12 +42,32 @@ bool Renderer::init(PlayLayer* layer, CCArray* levelObjects) {
     currentRenderer = this;
     
     if (!isOpenGLAtLeastVersion(4, 3)) {
+        // Collect the actual graphics API details before stopping the renderer.
+        // This is diagnostic only: it does not bypass the OpenGL 4.3 requirement.
+        auto getGLString = [](GLenum name) -> std::string {
+            auto value = glGetString(name);
+            return value ? reinterpret_cast<const char*>(value) : "unavailable";
+        };
+
+        auto glVersion = getGLString(GL_VERSION);
+        auto glRenderer = getGLString(GL_RENDERER);
+        auto glVendor = getGLString(GL_VENDOR);
+        auto glslVersion = getGLString(GL_SHADING_LANGUAGE_VERSION);
+
+        log::error("Bismuth graphics diagnostics:");
+        log::error("GL_VERSION: {}", glVersion);
+        log::error("GL_RENDERER: {}", glRenderer);
+        log::error("GL_VENDOR: {}", glVendor);
+        log::error("GLSL_VERSION: {}", glslVersion);
+
         Notification::create(
-            "Your device doesn't support the required OpenGL 4.3\nPlease update your drivers",
+            "Bismuth graphics info\nGL: " + glVersion +
+                "\nGPU: " + glRenderer +
+                "\nVendor: " + glVendor +
+                "\nGLSL: " + glslVersion,
             NotificationIcon::Error,
-            5.0f
+            12.0f
         )->show();
-        log::error("Device doesn't support OpenGL 4.3. OpenGL Version: {}", (const char*)glGetString(GL_VERSION));
         return false;
     }
 
