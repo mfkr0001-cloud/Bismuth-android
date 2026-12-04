@@ -124,28 +124,29 @@ mat2 scaleMatrix(float scale) {
 //// UNIFORM BUFFERS AND SHADER STORAGE BUFFERS ////
 ////////////////////////////////////////////////////
 
+// Keep the active SSBO binding points compact for mobile GLES drivers.
+// GAME_STATE_BUFFER_BINDING is a UBO binding and uses a separate namespace.
 #define COLOR_CHANNEL_BUFFER_BINDING     0
 #define GROUP_STATE_BUFFER_BINDING       1
 #define OBJECT_INFO_BUFFER_BINDING       2
 #define GAME_STATE_BUFFER_BINDING        3
-#define INPUT_SPRITE_BUFFER_BINDING      4
-#define WORK_GROUP_BUFFER_BINDING        5
-#define INPUT_INDEX_BUFFER_BINDING       6
-#define CULLED_INDEX_BUFFER_BINDING      7
-#define DRAW_COMMAND_BUFFER_BINDING      8
-#define SPRITE_REMAP_BUFFER_BINDING      9
+#define INPUT_SPRITE_BUFFER_BINDING      3
+#define WORK_GROUP_BUFFER_BINDING        4
+#define CULLED_INDEX_BUFFER_BINDING      5
+#define DRAW_COMMAND_BUFFER_BINDING      6
+#define SPRITE_REMAP_BUFFER_BINDING      7
+#define VERTEX_BUFFER_BINDING            8
+#define CULLED_TRI_INDEX_BUFFER          9
 #define PRE_CULLED_SPRITE_BUFFER_BINDING 10
-#define VERTEX_BUFFER_BINDING            11
-#define CULLED_TRI_INDEX_BUFFER          12
 
 #define PRE_CULLED_SPRITE(B, M) \
-    M(B, 13, vec2, startPosition) \
-    M(B, 14, uint, groupCombinationIndex)
+    M(B, 10, vec2, startPosition) \
+    M(B, 11, uint, groupCombinationIndex)
 
 #define RAW_SPRITE(B, M) \
-    M(B, 15, vec4, color) \
-    M(B, 16, vec2, position) \
-    M(B, 17, mat2, localTransform)
+    M(B, 12, vec4, color) \
+    M(B, 13, vec2, position) \
+    M(B, 14, mat2, localTransform)
 
 SAO_BUFFER(RAW_SPRITE, RawSprite)
 SAO_BUFFER(PRE_CULLED_SPRITE, PreCulledSprite)
