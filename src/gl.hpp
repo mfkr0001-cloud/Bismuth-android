@@ -90,12 +90,16 @@ void bismuthGLGenVertexArrays(GLsizei count, GLuint* arrays);
 void bismuthGLBindVertexArray(GLuint array);
 void bismuthGLDeleteVertexArrays(GLsizei count, const GLuint* arrays);
 void bismuthGLFlushMappedBufferRange(GLenum target, GLintptr offset, GLsizeiptr length);
+void bismuthGLDrawArraysIndirect(GLenum mode, const void* indirect);
+void bismuthGLMemoryBarrier(GLbitfield barriers);
 #define glBindBufferBase bismuthGLBindBufferBase
 #define glBindBufferRange bismuthGLBindBufferRange
 #define glGenVertexArrays bismuthGLGenVertexArrays
 #define glBindVertexArray bismuthGLBindVertexArray
 #define glDeleteVertexArrays bismuthGLDeleteVertexArrays
 #define glFlushMappedBufferRange bismuthGLFlushMappedBufferRange
+#define glDrawArraysIndirect bismuthGLDrawArraysIndirect
+#define glMemoryBarrier bismuthGLMemoryBarrier
 #endif
 
 #ifndef GLAD_API_CALL
