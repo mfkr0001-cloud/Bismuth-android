@@ -25,15 +25,15 @@ jobs:
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: Android64
+          target: Android32
           build-config: Release
           combine: false
           use-lto: true
 
-      - name: Upload Android64 .geode artifact
+      - name: Upload Android32 .geode artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bismuth-Android-arm64
+          name: Bismuth-Android-arm32
           path: ${{ steps.build.outputs.build-output }}/*.geode
           if-no-files-found: error
           retention-days: 14
