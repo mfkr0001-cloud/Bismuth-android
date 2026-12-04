@@ -45,3 +45,45 @@ void loadNewerOpenGLFunctions() {
 
     loaded = true;
 }
+#if defined(__ANDROID__) || defined(ANDROID)
+namespace {
+template <typename T>
+T getEGLProc(const char* name) {
+    return reinterpret_cast<T>(eglGetProcAddress(name));
+}
+}
+
+void bismuthGLBindBufferBase(GLenum target, GLuint index, GLuint buffer) {
+    static auto proc = getEGLProc<void (*)(GLenum, GLuint, GLuint)>("glBindBufferBase");
+    if (proc) proc(target, index, buffer);
+}
+
+void bismuthGLBindBufferRange(GLenum target, GLuint index, GLuint buffer, GLintptr offset, GLsizeiptr size) {
+    static auto proc = getEGLProc<void (*)(GLenum, GLuint, GLuint, GLintptr, GLsizeiptr)>("glBindBufferRange");
+    if (proc) proc(target, index, buffer, offset, size);
+}
+
+void bismuthGLGenVertexArrays(GLsizei count, GLuint* arrays) {
+    static auto proc = getEGLProc<void (*)(GLsizei, GLuint*)>("glGenVertexArrays");
+    if (!proc) proc = getEGLProc<void (*)(GLsizei, GLuint*)>("glGenVertexArraysOES");
+    if (proc) proc(count, arrays);
+    else for (GLsizei i = 0; i < count; ++i) arrays[i] = 0;
+}
+
+void bismuthGLBindVertexArray(GLuint array) {
+    static auto proc = getEGLProc<void (*)(GLuint)>("glBindVertexArray");
+    if (!proc) proc = getEGLProc<void (*)(GLuint)>("glBindVertexArrayOES");
+    if (proc) proc(array);
+}
+
+void bismuthGLDeleteVertexArrays(GLsizei count, const GLuint* arrays) {
+    static auto proc = getEGLProc<void (*)(GLsizei, const GLuint*)>("glDeleteVertexArrays");
+    if (!proc) proc = getEGLProc<void (*)(GLsizei, const GLuint*)>("glDeleteVertexArraysOES");
+    if (proc) proc(count, arrays);
+}
+
+void bismuthGLFlushMappedBufferRange(GLenum target, GLintptr offset, GLsizeiptr length) {
+    static auto proc = getEGLProc<void (*)(GLenum, GLintptr, GLsizeiptr)>("glFlushMappedBufferRange");
+    if (proc) proc(target, offset, length);
+}
+#endif
