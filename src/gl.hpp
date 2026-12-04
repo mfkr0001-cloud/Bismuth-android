@@ -1,9 +1,32 @@
 #pragma once
 
+#include <Geode/cocos/platform/CCGL.h>
+
 #if defined(__ANDROID__) || defined(ANDROID)
+// CCGL.h may map the GLES3 VAO entry points to their OES names. Those
+// compatibility macros must not rewrite declarations from the GLES3 header
+// (or calls that should use the GLES3 core entry points).
+#ifdef glBindVertexArray
+#undef glBindVertexArray
+#endif
+#ifdef glDeleteVertexArrays
+#undef glDeleteVertexArrays
+#endif
+#ifdef glGenVertexArrays
+#undef glGenVertexArrays
+#endif
+#ifdef glBindVertexArrayOES
+#undef glBindVertexArrayOES
+#endif
+#ifdef glDeleteVertexArraysOES
+#undef glDeleteVertexArraysOES
+#endif
+#ifdef glGenVertexArraysOES
+#undef glGenVertexArraysOES
+#endif
+
 #include <GLES3/gl31.h>
 #endif
-#include <Geode/cocos/platform/CCGL.h>
 
 /*
     This file adds the required OpenGL 4.3 functions as
