@@ -64,7 +64,7 @@
 #define GL_READ_WRITE 0x88BA
 #endif
 
-#if defined(GEODE_IS_ANDROID)
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
 #ifndef GL_TIME_ELAPSED
 #define GL_TIME_ELAPSED 0x88BF
 #endif
@@ -73,9 +73,29 @@
 #endif
 // Timer queries are optional on OpenGL ES. Keep the profiling hooks harmless
 // until EXT_disjoint_timer_query is implemented and detected.
+inline void bismuthNoopGenQueries(GLsizei count, GLuint* ids) {
+    for (GLsizei i = 0; i < count; ++i) ids[i] = 0;
+}
+#define glGenQueries(count, ids) bismuthNoopGenQueries((count), (ids))
+#define glDeleteQueries(count, ids) ((void)0)
 #define glBeginQuery(target, id) ((void)0)
 #define glEndQuery(target) ((void)0)
 #define glGetQueryObjecti64v(id, pname, params) (*(params) = 0)
+
+// Android's GLES entry points are resolved by EGL rather than linked as
+// ordinary symbols from libGLESv2. These wrappers resolve them at runtime.
+void bismuthGLBindBufferBase(GLenum target, GLuint index, GLuint buffer);
+void bismuthGLBindBufferRange(GLenum target, GLuint index, GLuint buffer, GLintptr offset, GLsizeiptr size);
+void bismuthGLGenVertexArrays(GLsizei count, GLuint* arrays);
+void bismuthGLBindVertexArray(GLuint array);
+void bismuthGLDeleteVertexArrays(GLsizei count, const GLuint* arrays);
+void bismuthGLFlushMappedBufferRange(GLenum target, GLintptr offset, GLsizeiptr length);
+#define glBindBufferBase bismuthGLBindBufferBase
+#define glBindBufferRange bismuthGLBindBufferRange
+#define glGenVertexArrays bismuthGLGenVertexArrays
+#define glBindVertexArray bismuthGLBindVertexArray
+#define glDeleteVertexArrays bismuthGLDeleteVertexArrays
+#define glFlushMappedBufferRange bismuthGLFlushMappedBufferRange
 #endif
 
 #ifndef GLAD_API_CALL
