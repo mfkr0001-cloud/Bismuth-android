@@ -332,12 +332,17 @@ static AttribTypeInfo getInfoOfAttributeTypeString(std::string type) {
 }
 
 static void vertexAttribPointer(u32 id, const AttribTypeInfo& info, usize stride, usize offset) {
-    if (info.openGlType == GL_FLOAT)
+    if (info.openGlType == GL_FLOAT) {
         glVertexAttribPointer(id, info.componentCount, info.openGlType, GL_FALSE, sizeof(ObjectVertex), (void*)offset);
-    else if (info.openGlType == GL_DOUBLE)
+    }
+#if !defined(GEODE_IS_ANDROID) && !defined(__ANDROID__) && !defined(ANDROID)
+    else if (info.openGlType == GL_DOUBLE) {
         glVertexAttribLPointer(id, info.componentCount, info.openGlType, sizeof(ObjectVertex), (void*)offset);
-    else
+    }
+#endif
+    else {
         glVertexAttribIPointer(id, info.componentCount, info.openGlType, sizeof(ObjectVertex), (void*)offset);
+    }
 }
 
 #define VERTEX_ATTRIBUTE_AS_ATTRIB_POINTER_CALL(ID, TYPE, NAME) \
