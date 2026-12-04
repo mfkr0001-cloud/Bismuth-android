@@ -80,7 +80,7 @@ void OverdrawView::clear() {
 void OverdrawView::finish() {
     if (!enabled) return;
     
-    auto currentSize = CCDirector::get()->getOpenGLView()->getWindowedSize();
+    auto currentSize = CCDirector::get()->getOpenGLView()->getFrameSize();
     stencilBuffer.resize((u32)currentSize.width * (u32)currentSize.height);
 
     storeGLStates();
