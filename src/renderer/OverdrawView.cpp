@@ -1,8 +1,6 @@
 #include "OverdrawView.hpp"
 #include "Geode/cocos/CCDirector.h"
 #include "Geode/cocos/base_nodes/CCNode.h"
-#include "Geode/cocos/platform/win32/CCEGLView.h"
-#include "Geode/cocos/platform/win32/CCGL.h"
 #include "Geode/modify/Modify.hpp"
 #include "HotKey.hpp"
 #include "Renderer.hpp"
@@ -43,10 +41,10 @@ OverdrawView::~OverdrawView() {
 
 void OverdrawView::init() {
     initialized = true;
-    
+
     Ref<PreDrawNode>  prenode  = new PreDrawNode();
     Ref<PostDrawNode> postnode = new PostDrawNode();
-    
+
     prenode->autorelease();
     postnode->autorelease();
 
@@ -56,30 +54,38 @@ void OverdrawView::init() {
 
 void OverdrawView::predraw() {
     if (!enabled) return;
+#ifdef __ANDROID__
+    stencilEnabled = true;
+#else
     glEnable(GL_STENCIL_TEST);
     glStencilFunc(GL_ALWAYS, 0, 0);
     glStencilOp(GL_KEEP, GL_INCR, GL_INCR);
-    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     stencilEnabled = true;
+#endif
 }
 
 void OverdrawView::postdraw() {
     if (!enabled) return;
-
+#ifndef __ANDROID__
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+#endif
 }
 
 void OverdrawView::clear() {
     if (!enabled) return;
-    
+#ifndef __ANDROID__
     glClearStencil(0);
     glClear(GL_STENCIL_BUFFER_BIT);
+#endif
 }
 
 void OverdrawView::finish() {
     if (!enabled) return;
-    
+#ifdef __ANDROID__
+    // The desktop stencil-based overdraw implementation is unavailable in GLES.
+    return;
+#else
     auto currentSize = CCDirector::get()->getOpenGLView()->getFrameSize();
     stencilBuffer.resize((u32)currentSize.width * (u32)currentSize.height);
 
@@ -127,6 +133,7 @@ void OverdrawView::finish() {
     drawFullscreenQuad();
 
     restoreGLStates();
+#endif
 }
 
 std::string OverdrawView::getDebugText() {
@@ -146,19 +153,6 @@ class $modify(OverdrawViewCCDirector, CCDirector) {
         CCDirector::drawScene();
     }
 };
-
-// #include <Geode/modify/CCKeyboardDispatcher.hpp>
-// class $modify(OverdrawViewCCKeyboardDispatcher, CCKeyboardDispatcher) {
-//     bool dispatchKeyboardMSG(enumKeyCodes key, bool keyDown, bool isKeyRepeat) {
-//         log::info("ofuck {} {} {}", (u32)key, keyDown, isKeyRepeat);
-//         if (instance) {
-//             if (keyDown && key == KEY_F4 && !isKeyRepeat)
-//                 instance->setEnabled(!instance->isEnabled());
-//         }
-// 
-//         return CCKeyboardDispatcher::dispatchKeyboardMSG(key, keyDown, isKeyRepeat);
-//     }
-// };
 
 DECLARE_HOTKEY(KEY_F4, {
     if (instance)
