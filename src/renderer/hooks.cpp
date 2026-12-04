@@ -311,16 +311,17 @@ static bool hasAlreadyDoneMenuLoad = false;
 class OnMenuLoad : public CCNode {
 public:
     void showLoadAlerts() {
-        if (!isOpenGLAtLeastVersion(4, 3)) {
-            FLAlertLayer::create(
-                "Bismuth error!",
-                "Your GPU does not support the required OpenGL 4.3!\n"
-                "Make sure your GPU drivers are updated.",
-                "Ok"
-            )->show();
+        if (!hasRequiredGraphicsAPI()) {
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+            const char* message = "Your GPU/driver must support OpenGL ES 3.1 or newer.";
+#else
+            const char* message = "Your GPU/driver must support OpenGL 4.3 or newer.";
+#endif
+            FLAlertLayer::create("Bismuth error!", message, "Ok")->show();
             return;
         }
 
+#if !defined(GEODE_IS_ANDROID) && !defined(__ANDROID__) && !defined(ANDROID)
         if (getGPUCoreCount() == -1) {
             FLAlertLayer::create(
                 "No core count!",
@@ -330,6 +331,7 @@ public:
                 "Ok"
             )->show();
         }
+#endif
     }
 
     void onLoad() {
