@@ -2,6 +2,10 @@
 #include "Geode/cocos/CCDirector.h"
 #include "renderer/Buffer.hpp"
 
+#if defined(__ANDROID__) || defined(ANDROID)
+#include <EGL/egl.h>
+#endif
+
 using namespace geode::prelude;
 
 std::chrono::steady_clock::time_point modStartTime;
@@ -36,12 +40,15 @@ using ProcGlObjectLabel = void(*)(GLenum, GLuint, GLsizei, const char*);
 ProcGlObjectLabel glObjectLabelProc = nullptr;
 
 void glObjectLabel(GLenum id, GLuint name, GLsizei length, const char* label) {
-    #ifdef GEODE_WINDOWS
+#if defined(GEODE_WINDOWS)
     if (!glObjectLabelProc)
         glObjectLabelProc = (ProcGlObjectLabel)wglGetProcAddress("glObjectLabel");
+#elif defined(__ANDROID__) || defined(ANDROID)
+    if (!glObjectLabelProc)
+        glObjectLabelProc = (ProcGlObjectLabel)eglGetProcAddress("glObjectLabel");
+#endif
     if (glObjectLabelProc)
         glObjectLabelProc(id, name, length, label);
-    #endif
 }
 
 static float fullscreenQuad[] = {
