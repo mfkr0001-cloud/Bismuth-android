@@ -258,12 +258,28 @@ void ObjectBatch::draw(const LayerKey& layer) {
     vertexBuffer->bindAsStorageBuffer(VERTEX_BUFFER_BINDING);
     culledIndexBuffer->bindAsStorageBuffer(CULLED_TRI_INDEX_BUFFER);
 
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+    // OpenGL ES 3.1 guarantees DrawArraysIndirect, while multi-draw indirect
+    // is an optional extension. Keep the GLES path on the core API only.
+    GLint previousVAO = 0;
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVAO);
+    glBindVertexArray(vao);
+
+    const uintptr_t firstCommandOffset = static_cast<uintptr_t>(range.offset) * sizeof(DrawCommand);
+    for (u32 commandIndex = 0; commandIndex < range.count; ++commandIndex) {
+        const uintptr_t commandOffset = firstCommandOffset + static_cast<uintptr_t>(commandIndex) * sizeof(DrawCommand);
+        glDrawArraysIndirect(GL_TRIANGLES, reinterpret_cast<const void*>(commandOffset));
+    }
+
+    glBindVertexArray(static_cast<GLuint>(previousVAO));
+#else
     glMultiDrawArraysIndirect(
         GL_TRIANGLES,
         (void*)(range.offset * sizeof(DrawCommand)),
         range.count,
         sizeof(DrawCommand)
     );
+#endif
 
     PROFILER_POP();
 }
@@ -293,6 +309,9 @@ void ObjectBatch::predraw() {
     sortedBatch->bindBuffers();
 
     glDispatchCompute(sortedBatch->workGroupCount, 1, 1);
+    // The compute shader writes SSBO data and indirect draw commands consumed
+    // later by the vertex shader and DrawArraysIndirect/MultiDrawArraysIndirect.
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT);
 
     cullingComputeShaderTimer.stop();
     PROFILER_POP();
