@@ -236,8 +236,9 @@ void decomp_GJBaseGameLayer::optimized_processRotationActions() {
 
         // I just couldn't figure out how to do this any other way
         float rendererRotation = rotation;
-        if (m_effectManager->m_unkMap770.find({ targetId, centerId }) != m_effectManager->m_unkMap770.end()) {
-            for (auto obj : m_effectManager->m_unkMap770[{ targetId, centerId }]) {
+        auto groupObjects = m_effectManager->m_unkMap770.find({ targetId, centerId });
+        if (groupObjects != m_effectManager->m_unkMap770.end()) {
+            for (auto obj : groupObjects->second) {
                 if (obj->m_someInterpValue1RelatedFalse)
                     continue;
                 if (staticGroup->count() != 0)
