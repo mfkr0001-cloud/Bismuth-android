@@ -54,6 +54,10 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(glm glslang OpenCL-Headers)
 
 target_link_libraries(${PROJECT_NAME} glm::glm glslang::glslang OpenCL::Headers)
+if (ANDROID)
+    # eglGetProcAddress is used to resolve GLES entry points at runtime.
+    target_link_libraries(${PROJECT_NAME} EGL)
+endif()
 target_include_directories(${PROJECT_NAME} PRIVATE src)
 
 if (NOT DEFINED ENV{GEODE_SDK})
