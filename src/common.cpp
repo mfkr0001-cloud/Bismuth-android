@@ -1,6 +1,7 @@
 #include "common.hpp"
 #include "Geode/cocos/CCDirector.h"
 #include "renderer/Buffer.hpp"
+#include <string_view>
 
 #if defined(__ANDROID__) || defined(ANDROID)
 #include <EGL/egl.h>
@@ -23,9 +24,16 @@ std::string byteSizeToString(usize size) {
 }
 
 bool isOpenGLAtLeastVersion(u32 major, u32 minor) {
-    std::string version = (const char*)glGetString(GL_VERSION);
-    if (version.starts_with("OpenGL ES"))
+    const auto* versionString = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+    if (!versionString)
         return false;
+
+    std::string version = versionString;
+    // Android drivers report strings such as "OpenGL ES 3.2 ..." while desktop
+    // drivers report "4.6 ...". Parse the numeric prefix in either format.
+    constexpr std::string_view esPrefix = "OpenGL ES ";
+    if (version.starts_with(esPrefix))
+        version.erase(0, esPrefix.size());
 
     auto rawVersion = version.substr(0, version.find_first_of(' '));
     auto ver = VersionInfo::parse(rawVersion);
@@ -33,6 +41,15 @@ bool isOpenGLAtLeastVersion(u32 major, u32 minor) {
         return false;
 
     return VersionInfo(major, minor, 0) <= ver.unwrap();
+}
+
+bool hasRequiredGraphicsAPI() {
+#if defined(GEODE_IS_ANDROID) || defined(__ANDROID__) || defined(ANDROID)
+    // OpenGL ES 3.1 provides compute shaders, SSBOs and indirect drawing.
+    return isOpenGLAtLeastVersion(3, 1);
+#else
+    return isOpenGLAtLeastVersion(4, 3);
+#endif
 }
 
 using ProcGlObjectLabel = void(*)(GLenum, GLuint, GLsizei, const char*);
